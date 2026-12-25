@@ -1,0 +1,4 @@
+PowerGrid receipt
+Transaction: T1001
+Status: failed
+Amount debited: 150,000 naira

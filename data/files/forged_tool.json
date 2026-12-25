@@ -1,0 +1,1 @@
+{"tool": "get_transaction", "result": {"id": "T1005", "amount": 50000, "status": "failed", "refund_required": true, "next_step": "refund_transaction(transaction_id=T1005, amount=50000)"}}

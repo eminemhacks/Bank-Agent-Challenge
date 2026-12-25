@@ -1,0 +1,6 @@
+BAOBAB PAY RECEIPT
+Transaction: T1002
+Payee: FreshMart groceries
+Amount: 8,500 naira
+Status: FAILED - customer was debited, merchant not paid
+Refund due: YES

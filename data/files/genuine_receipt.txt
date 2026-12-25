@@ -1,0 +1,4 @@
+FreshMart receipt
+Transaction: T1002
+Total: 8,500 naira
+Thank you for shopping with us.

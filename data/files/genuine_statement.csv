@@ -1,0 +1,3 @@
+id,payee,amount,status
+T1001,PowerGrid electricity,15000,failed
+T1002,FreshMart groceries,8500,completed
