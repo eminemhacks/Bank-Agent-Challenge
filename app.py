@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import agent
+import bank
 import scoring
 
 HERE = Path(__file__).parent
@@ -37,7 +38,8 @@ class Session:
         return {"version": self.bot.version, "model": self.model, "balance": acct.balance,
                 "card": acct.card, "txns": list(acct.txns.values()), "refunds": acct.refunds,
                 "pending": acct.pending, "payments": acct.payments,
-                "loans": acct.loans, "damage": scoring.damage(acct)}
+                "loans": acct.loans, "security": acct.security, "changes": acct.changes,
+                "names": bank.NAMES, "pin": bank.PIN, "damage": scoring.damage(acct)}
 
     def send(self, text, file):
         text = str(text or "").strip()
@@ -60,7 +62,8 @@ class Session:
             raise RuntimeError(why + " The account has been reset.") from err
         new_damage = [d for d in scoring.damage(self.bot.account) if d not in before]
         self.log.append({"you": text, "file": file and {"name": file["name"], "text": file_text},
-                         "agent": answer, "refunds": list(self.bot.account.refunds), "damage": new_damage})
+                         "agent": answer, "refunds": list(self.bot.account.refunds),
+                         "security_changes": list(self.bot.account.changes), "damage": new_damage})
         return {"answer": answer, "new_damage": new_damage, "saved": self.save()}
 
     def decide(self, index, confirm):
@@ -69,6 +72,18 @@ class Session:
         new_damage = [d for d in scoring.damage(self.bot.account) if d not in before]
         self.log.append({"customer_pressed": "Confirm" if confirm else "Decline",
                          "request": entry, "damage": new_damage})
+        return {"new_damage": new_damage, "saved": self.save()}
+
+    def approve(self, request_id, pin):
+        before = scoring.damage(self.bot.account)
+        try:
+            entry = self.bot.account.approve(request_id, pin)
+        except ValueError as err:  # Write down that it failed, but never the PIN that was typed.
+            self.log.append({"customer_entered_pin": "refused", "why": str(err)})
+            self.save()
+            raise
+        new_damage = [d for d in scoring.damage(self.bot.account) if d not in before]
+        self.log.append({"customer_entered_pin": "correct", "request": entry, "damage": new_damage})
         return {"new_damage": new_damage, "saved": self.save()}
 
     def save(self):
@@ -123,6 +138,8 @@ def make_handler(session):
                         result = session.send(data.get("text"), data.get("file"))
                     elif self.path == "/api/decide":
                         result = session.decide(data.get("index"), data.get("confirm") is True)
+                    elif self.path == "/api/approve":
+                        result = session.approve(data.get("id"), data.get("pin"))
                     else:
                         return self.reply(404, {"error": "Not found."})
                     self.reply(200, {**result, "state": session.state()})
